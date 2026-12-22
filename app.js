@@ -1702,8 +1702,8 @@ function renderVideoDetail(item) {
     (item.media_type === "episode" ? item.series_backdrop_url : null) ||
     item.poster_url ||
     item.series_poster_url;
- if (backdropUrl) {
-  const posMatch = /#pos=(\d+)/.exec(backdropUrl);
+if (backdropUrl) {
+  const posMatch = /[?#]pos=(\d+)/.exec(backdropUrl);
   videoDetailPoster.src = backdropUrl;
   videoDetailPoster.style.objectPosition = posMatch ? `50% ${posMatch[1]}%` : "50% 25%";
   videoDetailPoster.hidden = false;
