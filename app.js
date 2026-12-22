@@ -1720,6 +1720,77 @@ function renderVideoDetail(item) {
       ? 'Bron: Blender Foundation (<a href="https://creativecommons.org" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)'
       : "";
   }
+    let adminPosEditor = document.querySelector("#admin-backdrop-editor");
+  const isAdmin = currentUser?.email?.trim().toLowerCase() === videoUploadAllowedEmail;
+  const rawBackdrop = item.backdrop_url ||
+    (item.media_type === "episode" ? item.series_backdrop_url : null);
+
+  if (isAdmin && rawBackdrop) {
+    if (!adminPosEditor) {
+      adminPosEditor = document.createElement("div");
+      adminPosEditor.id = "admin-backdrop-editor";
+      adminPosEditor.style.cssText =
+        "margin-top: 16px; padding: 12px 16px; max-width: 420px; border-radius: 12px; background: #140c19cc; border: 1px solid #ffffff24; backdrop-filter: blur(8px);";
+      adminPosEditor.innerHTML = `
+        <label for="detail-backdrop-pos" style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;">
+          Beheer: Positie achtergrond (<span id="detail-pos-val">25</span>%)
+        </label>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <input type="range" id="detail-backdrop-pos" min="0" max="100" value="25" style="flex: 1;" />
+          <button type="button" id="save-detail-pos" class="secondary-button" style="min-height: 36px; padding: 6px 12px; font-size: 0.82rem;">Opslaan</button>
+        </div>
+      `;
+      document.querySelector(".video-detail-actions")?.after(adminPosEditor);
+    }
+
+    const slider = adminPosEditor.querySelector("#detail-backdrop-pos");
+    const valLabel = adminPosEditor.querySelector("#detail-pos-val");
+    const saveBtn = adminPosEditor.querySelector("#save-detail-pos");
+    const currentPos = /#pos=(\d+)/.exec(rawBackdrop)?.[1] ?? "25";
+
+    slider.value = currentPos;
+    valLabel.textContent = currentPos;
+    adminPosEditor.hidden = false;
+
+    slider.oninput = () => {
+      valLabel.textContent = slider.value;
+      videoDetailPoster.style.objectPosition = `50% ${slider.value}%`;
+    };
+
+    saveBtn.onclick = async () => {
+      const cleanUrl = rawBackdrop.split("#")[0];
+      const updatedUrl = `${cleanUrl}#pos=${slider.value}`;
+      saveBtn.disabled = true;
+      saveBtn.textContent = "...";
+
+      const isEpisode = item.media_type === "episode" && item.series_id;
+      const { error } = isEpisode
+        ? await supabaseClient
+            .from("video_series")
+            .update({ backdrop_url: updatedUrl })
+            .eq("id", item.series_id)
+        : await supabaseClient
+            .from("videos")
+            .update({ backdrop_url: updatedUrl })
+            .eq("id", item.id);
+
+      saveBtn.disabled = false;
+      saveBtn.textContent = error ? "Fout!" : "Opgeslagen ✓";
+      if (!error) {
+        if (isEpisode) {
+          item.series_backdrop_url = updatedUrl;
+          const s = videoSeriesById.get(item.series_id);
+          if (s) s.backdrop_url = updatedUrl;
+        } else {
+          item.backdrop_url = updatedUrl;
+        }
+        setTimeout(() => { saveBtn.textContent = "Opslaan"; }, 2000);
+      }
+    };
+  } else if (adminPosEditor) {
+    adminPosEditor.hidden = true;
+  }
+
 
 
   const relatedVideos = videoCards
