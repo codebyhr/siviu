@@ -59,6 +59,44 @@ const newVideoUrl = document.querySelector("#new-video-url");
 const newVideoPosterUrl = document.querySelector("#new-video-poster-url");
 const newVideoBackdropUrl = document.querySelector("#new-video-backdrop-url");
 const filmBackdropField = document.querySelector("#film-backdrop-field");
+const backdropPreviewWrapper = document.createElement("div");
+backdropPreviewWrapper.id = "backdrop-preview-wrapper";
+backdropPreviewWrapper.hidden = true;
+backdropPreviewWrapper.style.marginTop = "10px";
+backdropPreviewWrapper.innerHTML = `
+  <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #ffffff24; background: #100817;">
+    <img id="backdrop-preview-img" alt="Voorvertoning" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%;" />
+  </div>
+  <label for="new-video-backdrop-pos" style="display: block; margin-top: 8px;">
+    Verticale positie afbeelding (<span id="backdrop-pos-value">25</span>%)
+  </label>
+  <input type="range" id="new-video-backdrop-pos" min="0" max="100" value="25" style="width: 100%;" />
+`;
+if (filmBackdropField) {
+  filmBackdropField.append(backdropPreviewWrapper);
+}
+
+const backdropPreviewImg = backdropPreviewWrapper.querySelector("#backdrop-preview-img");
+const newVideoBackdropPos = backdropPreviewWrapper.querySelector("#new-video-backdrop-pos");
+const backdropPosValue = backdropPreviewWrapper.querySelector("#backdrop-pos-value");
+
+function updateBackdropPreview() {
+  const url = newVideoBackdropUrl.value.trim();
+  const pos = newVideoBackdropPos.value;
+  backdropPosValue.textContent = pos;
+  if (url) {
+    backdropPreviewImg.src = url;
+    backdropPreviewImg.style.objectPosition = `50% ${pos}%`;
+    backdropPreviewWrapper.hidden = false;
+  } else {
+    backdropPreviewWrapper.hidden = true;
+    backdropPreviewImg.removeAttribute("src");
+  }
+}
+
+newVideoBackdropUrl.addEventListener("input", updateBackdropPreview);
+newVideoBackdropPos.addEventListener("input", updateBackdropPreview);
+
 const newVideoPosterLabel = document.querySelector("#new-video-poster-label");
 const newVideoPosterHelp = document.querySelector("#new-video-poster-help");
 const newContentType = document.querySelector("#new-content-type");
@@ -984,10 +1022,12 @@ addVideoButton.addEventListener("click", () => {
   addVideoForm.reset();
   refreshSeriesChoiceOptions();
   updateUploadTypeFields();
+  updateBackdropPreview();
   setVideoSaveStatus("");
   addVideoDialog.showModal();
   newVideoTitle.focus();
 });
+
 
 newContentType.addEventListener("change", updateUploadTypeFields);
 newSeriesChoice.addEventListener("change", updateUploadTypeFields);
@@ -1186,7 +1226,10 @@ addVideoForm.addEventListener("submit", async (event) => {
         age_rating: ageRating,
         video_url: videoUrl,
         poster_url: posterUrl,
-        backdrop_url: mediaType === "film" ? backdropUrl : null,
+      backdrop_url: mediaType === "film" && backdropUrl
+  ? `${backdropUrl}#pos=${newVideoBackdropPos.value}`
+  : null,
+
         type: "video",
         media_type: mediaType,
         series_id: seriesId,
@@ -1659,13 +1702,16 @@ function renderVideoDetail(item) {
     (item.media_type === "episode" ? item.series_backdrop_url : null) ||
     item.poster_url ||
     item.series_poster_url;
-  if (backdropUrl) {
-    videoDetailPoster.src = backdropUrl;
-    videoDetailPoster.hidden = false;
-  } else {
-    videoDetailPoster.removeAttribute("src");
-    videoDetailPoster.hidden = true;
-  }
+ if (backdropUrl) {
+  const posMatch = /#pos=(\d+)/.exec(backdropUrl);
+  videoDetailPoster.src = backdropUrl;
+  videoDetailPoster.style.objectPosition = posMatch ? `50% ${posMatch[1]}%` : "50% 25%";
+  videoDetailPoster.hidden = false;
+} else {
+  videoDetailPoster.removeAttribute("src");
+  videoDetailPoster.hidden = true;
+}
+
   refreshDetailWatchButton();
   updateDetailWatchlistButton();
     if (footerLicense) {
