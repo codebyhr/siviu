@@ -1746,7 +1746,7 @@ function renderVideoDetail(item) {
     const slider = adminPosEditor.querySelector("#detail-backdrop-pos");
     const valLabel = adminPosEditor.querySelector("#detail-pos-val");
     const saveBtn = adminPosEditor.querySelector("#save-detail-pos");
-    const currentPos = /#pos=(\d+)/.exec(rawBackdrop)?.[1] ?? "25";
+    const currentPos = /[?#]pos=(\d+)/.exec(rawBackdrop)?.[1] ?? "25";
 
     slider.value = currentPos;
     valLabel.textContent = currentPos;
