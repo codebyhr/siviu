@@ -1757,9 +1757,9 @@ function renderVideoDetail(item) {
       videoDetailPoster.style.objectPosition = `50% ${slider.value}%`;
     };
 
-    saveBtn.onclick = async () => {
-      const cleanUrl = rawBackdrop.split("#")[0];
-      const updatedUrl = `${cleanUrl}#pos=${slider.value}`;
+        saveBtn.onclick = async () => {
+      const cleanUrl = rawBackdrop.split(/[?#]/)[0];
+      const updatedUrl = `${cleanUrl}?pos=${slider.value}`;
       saveBtn.disabled = true;
       saveBtn.textContent = "...";
 
@@ -1775,8 +1775,12 @@ function renderVideoDetail(item) {
             .eq("id", item.id);
 
       saveBtn.disabled = false;
-      saveBtn.textContent = error ? "Fout!" : "Opgeslagen ✓";
-      if (!error) {
+      if (error) {
+        saveBtn.textContent = "Fout!";
+        setAccountStatus(`Opslaan mislukt: ${error.message}`, true);
+        console.error("Supabase update error:", error);
+      } else {
+        saveBtn.textContent = "Opgeslagen ✓";
         if (isEpisode) {
           item.series_backdrop_url = updatedUrl;
           const s = videoSeriesById.get(item.series_id);
@@ -1790,6 +1794,7 @@ function renderVideoDetail(item) {
   } else if (adminPosEditor) {
     adminPosEditor.hidden = true;
   }
+
 
 
 
